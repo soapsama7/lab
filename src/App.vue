@@ -1,18 +1,30 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref, onUnmounted, defineAsyncComponent } from 'vue'
 import SubjectMark from './components/SubjectMark.vue'
 import { subjects } from './data/subjects'
 import { themes, theme, selectTheme } from './themes'
+const SignedLab = defineAsyncComponent(
+  () => import('./experiments/signed/SignedLab.vue'),
+)
+const inLab = ref(false)
+function navigate() {
+  inLab.value = location.hash === '#/architecture/signed'
+  document.title = inLab.value ? '原码、反码与补码 · Lab.' : '実験室 · Lab.'
+  window.scrollTo(0, 0)
+}
+navigate()
+window.addEventListener('hashchange', navigate)
+onUnmounted(() => window.removeEventListener('hashchange', navigate))
 const active = ref(subjects[0])
 const opened = ref<string>()
-function toggle(item: typeof subjects[number]) {
+function toggle(item: (typeof subjects)[number]) {
   active.value = item
   opened.value = opened.value === item.id ? undefined : item.id
 }
 </script>
 <template>
   <header>
-    <i>Lab.</i>
+    <a href="#/" aria-label="实验室首页"><i>Lab.</i></a>
     <nav aria-label="主题">
       <span>{{ theme.name }}</span>
       <button
@@ -26,7 +38,8 @@ function toggle(item: typeof subjects[number]) {
       ></button>
     </nav>
   </header>
-  <main>
+  <SignedLab v-if="inLab" />
+  <main v-else>
     <figure>
       <svg viewBox="0 0 520 440" aria-hidden="true">
         <g fill="none" stroke="currentColor" opacity=".52">
@@ -81,12 +94,15 @@ function toggle(item: typeof subjects[number]) {
           ><b aria-hidden="true">＋</b>
         </button>
         <aside :id="item.id" v-show="opened === item.id">
+          <a v-if="item.live" class="entry" :href="item.live.url"
+            >{{ item.live.name }}　→</a
+          >
           实验预告　{{ item.experiments.join(' · ') }}
         </aside>
       </article>
     </section>
   </main>
-  <footer>
+  <footer v-if="!inLab">
     <i>§ 01　 计算机科学</i
     ><a href="https://soapsama7.github.io/" target="_blank" rel="noopener"
       >回到博客　↗</a

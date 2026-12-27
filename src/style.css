@@ -291,3 +291,12 @@ a:hover {
     display: none;
   }
 }
+.entry {
+  display: block;
+  width: fit-content;
+  color: var(--hot);
+  font-size: 1.1em;
+  margin-bottom: 8px;
+  text-decoration: underline;
+  text-underline-offset: 5px;
+}
