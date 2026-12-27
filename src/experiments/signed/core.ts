@@ -2,16 +2,23 @@ export function encode(x: number, w: number) {
   const half = 2 ** (w - 1)
   if (!Number.isInteger(x) || x < -half || x >= half)
     throw new RangeError('超出字长范围')
-  if (x === -half) return [null, null, half] as const
+  if (x === -half) return [null, null, half, 0] as const
   return x < 0 || Object.is(x, -0)
-    ? ([half - x, 2 * half - 1 + x, x === 0 ? 0 : 2 * half + x] as const)
-    : ([x, x, x] as const)
+    ? ([
+        half - x,
+        2 * half - 1 + x,
+        x === 0 ? 0 : 2 * half + x,
+        half + x,
+      ] as const)
+    : ([x, x, x, half + x] as const)
 }
 export function decode(n: number, w: number) {
   const half = 2 ** (w - 1)
   if (!Number.isInteger(n) || n < 0 || n >= 2 * half)
     throw new RangeError('无效位串')
-  return n < half ? [n, n, n] : [-(n - half), -(2 * half - 1 - n), n - 2 * half]
+  return n < half
+    ? [n, n, n, n - half]
+    : [-(n - half), -(2 * half - 1 - n), n - 2 * half, n - half]
 }
 export type Step = [
   value: number,
@@ -71,7 +78,7 @@ export function stages(x: number, w: number, quick: boolean): Step[] {
     n += bin(n)[j] === '1' ? -d : d
     s.push([
       n,
-      j === w - 1 ? 1 : 3,
+      j === w - 1 ? 1 : 4,
       '保留符号位，逐位取反。已完成 ' + j + ' / ' + (w - 1) + ' 位。',
       [j],
     ])
@@ -91,7 +98,7 @@ export function stages(x: number, w: number, quick: boolean): Step[] {
     n -= d
     s.push([
       n,
-      j ? 3 : 2,
+      j ? 4 : 2,
       j
         ? '1 + 1 = 10₂，本位写 0，向左进 1。'
         : '丢弃最高位之外的进位。补码只有一个零。',
@@ -99,4 +106,24 @@ export function stages(x: number, w: number, quick: boolean): Step[] {
     ])
   }
   return s
+}
+
+export function offsetSteps(x: number, w: number): Step[] {
+  const bias = 2 ** (w - 1)
+  const [, , twos, offset] = encode(x, w)
+  return [
+    [twos, 2, '先写出补码。偏置值为 2^(' + w + '−1) = ' + bias + '。', [0]],
+    [offset, 3, '翻转补码最高位，低 ' + (w - 1) + ' 位保持不变。', [0]],
+    [
+      offset,
+      3,
+      '验证移码的无符号值：' +
+        x +
+        ' + ' +
+        bias +
+        ' = ' +
+        offset +
+        '。正零和负零的移码相同。',
+    ],
+  ]
 }

@@ -9,7 +9,7 @@ const SignedLab = defineAsyncComponent(
 const inLab = ref(false)
 function navigate() {
   inLab.value = location.hash === '#/architecture/signed'
-  document.title = inLab.value ? '原码、反码与补码 · Lab.' : '実験室 · Lab.'
+  document.title = inLab.value ? '整数的机器级表示 · Lab.' : '実験室 · Lab.'
   window.scrollTo(0, 0)
 }
 navigate()

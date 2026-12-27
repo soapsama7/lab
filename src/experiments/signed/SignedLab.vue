@@ -1,12 +1,14 @@
 <script setup lang="ts">
 import { ref, computed, onUnmounted } from 'vue';
-import { encode, decode, stages } from './core';
-const modes = ['自由实验', '分步演示', '同码异读'];
-const names = ['原码', '反码', '补码', '中间值', '位串'];
+import { encode, decode, stages, offsetSteps } from './core';
+import CodeAxis from './CodeAxis.vue';
+const modes = ['自由实验', '分步演示', '同码异读', '数轴对照'];
+const names = ['原码', '反码', '补码', '移码', '中间值', '位串'];
 const english = [
   'Sign–magnitude',
   'Ones’ complement',
   'Two’s complement',
+  'Offset binary',
   'Working bits',
   'Bit pattern',
 ];
@@ -15,16 +17,20 @@ const width = ref(8),
   raw = ref(128),
   mode = ref(0),
   step = ref(0),
-  quick = ref(false);
+  method = ref(0);
 const half = computed(() => 2 ** (width.value - 1));
 const codes = computed(() => encode(x.value, width.value));
 const readings = computed(() => [raw.value, ...decode(raw.value, width.value)]);
-const steps = computed(() => stages(x.value, width.value, quick.value));
+const steps = computed(() =>
+  method.value === 2
+    ? offsetSteps(x.value, width.value)
+    : stages(x.value, width.value, method.value === 1),
+);
 const current = computed(() => steps.value[step.value]);
 const last = computed(() => steps.value.length - 1);
 const rows = computed(() =>
   mode.value === 2
-    ? [{ n: raw.value, k: 4 }]
+    ? [{ n: raw.value, k: 5 }]
     : mode.value === 1
       ? [{ n: current.value[0], k: current.value[1] }]
       : codes.value.map((n, k) => ({ n, k })),
@@ -39,6 +45,7 @@ const presets = computed<[number, string][]>(() =>
         [half.value * 2 - 1, '全部置 1'],
         [0, '全部清零'],
         [codes.value[2], '读当前补码'],
+        [codes.value[3], '读当前移码'],
       ]
     : [
         [0, '+0'],
@@ -84,7 +91,7 @@ function changeWidth(n: number) {
 }
 function reset() {
   x.value = -13;
-  quick.value = false;
+  method.value = 0;
   changeWidth(8);
 }
 function set(n: number) {
@@ -132,8 +139,8 @@ function flip(k: number, j: number) {
     :style="{ '--cols': Math.min(16, width) }"
   >
     <div class="hero">
-      <div class="kicker"><i>Experiment　01</i>　／　整数的表示</div>
-      <h1>原码、反码与补码</h1>
+      <div class="kicker"><i>Experiment　01</i>　／　计算机组成原理</div>
+      <h1>整数的机器级表示</h1>
       <small>Signed Integers　・　符号付き整数</small>
       <svg viewBox="0 0 300 160" aria-hidden="true">
         <g stroke="currentColor" fill="none" opacity=".65">
@@ -213,101 +220,106 @@ function flip(k: number, j: number) {
     <template v-if="!error">
       <div v-if="mode === 1" class="choices methods">
         <button
-          v-for="(s, i) in ['取反加一', '从右找 1']"
+          v-for="(s, i) in ['取反加一', '从右找 1', '补码转移码']"
           :key="s"
-          :aria-pressed="quick === !!i"
+          :aria-pressed="method === i"
           @click="
-            quick = !!i;
+            method = i;
             move(0);
           "
         >
           {{ s }}
         </button>
       </div>
-      <div class="row" v-for="{ n, k } in rows" :key="k">
-        <strong
-          >{{ names[k] }}<small>{{ english[k] }}</small></strong
-        >
-        <div v-if="n === null">超出表示范围</div>
-        <div v-else class="bits">
-          <component
-            :is="mode === 1 ? 'span' : 'button'"
-            v-for="(v, j) in bin(n)"
-            :key="j"
-            class="bit"
-            :class="{
-              one: v === '1',
-              sign: j === 0,
-              lit: mode === 1 && current[3]?.includes(j),
-              pivot: mode === 1 && current[4] === j,
-            }"
-            :aria-label="names[k] + ' 第 ' + (width - j - 1) + ' 位，' + v"
-            @click="flip(k, j)"
-            >{{ v }}</component
+      <CodeAxis v-if="mode === 3" :width="width" :value="x" @select="set" />
+      <template v-else>
+        <div class="row" v-for="{ n, k } in rows" :key="k">
+          <strong
+            >{{ names[k] }}<small>{{ english[k] }}</small></strong
           >
-        </div>
-        <div class="hex">
-          {{
-            n === null
-              ? '—'
-              : '0x' +
-                n
-                  .toString(16)
-                  .toUpperCase()
-                  .padStart(width / 4, '0')
-          }}
-        </div>
-      </div>
-      <div v-if="mode === 0" class="note">
-        <b>●　符号位</b>　点击任意一位，按所在行的编码重新计算真值。<br />
-        <template v-if="x === 0"
-          >原码和反码各有正零与负零，补码统一为全 0。</template
-        >
-        <template v-else-if="x === -half"
-          >只有补码能表示 {{ fmt(x) }}。</template
-        >
-        <template v-else
-          >原码与反码范围　−{{ half - 1 }} ～ {{ half - 1 }}　　 补码范围　−{{
-            half
-          }}
-          ～ {{ half - 1 }}</template
-        >
-      </div>
-      <template v-else-if="mode === 1"
-        ><div class="note" aria-live="polite">
-          <b>第 {{ step + 1 }} 步　</b>{{ current[2] }}
-        </div>
-        <div class="controls">
-          <i>{{ step + 1 }} / {{ steps.length }}</i
-          ><button :disabled="step === 0" @click="move(step - 1)">
-            ← 上一步</button
-          ><button class="primary" :disabled="!last" @click="play">
+          <div v-if="n === null">超出表示范围</div>
+          <div v-else class="bits">
+            <component
+              :is="mode === 1 ? 'span' : 'button'"
+              v-for="(v, j) in bin(n)"
+              :key="j"
+              class="bit"
+              :class="{
+                one: v === '1',
+                sign: j === 0,
+                lit: mode === 1 && current[3]?.includes(j),
+                pivot: mode === 1 && current[4] === j,
+              }"
+              :aria-label="names[k] + ' 第 ' + (width - j - 1) + ' 位，' + v"
+              @click="flip(k, j)"
+              >{{ v }}</component
+            >
+          </div>
+          <div class="hex">
             {{
-              timer ? '暂停' : step === last ? '重新播放' : '自动播放'
-            }}</button
-          ><button :disabled="step === last" @click="move(step + 1)">
-            下一步 →
-          </button>
-        </div></template
-      >
-      <template v-else
-        ><div class="results">
-          <div v-for="(v, i) in readings" :key="i">
-            {{ i ? names[i - 1] : '无符号整数' }}<b>{{ fmt(v) }}</b>
+              n === null
+                ? '—'
+                : '0x' +
+                  n
+                    .toString(16)
+                    .toUpperCase()
+                    .padStart(width / 4, '0')
+            }}
           </div>
         </div>
-        <div class="note">
-          {{
-            raw < half
-              ? '最高位为 0，四种读法相同。'
-              : '无符号读法中最高位的权为 +' +
-                half +
-                '。原码用它表示负号，反码用各位取反求绝对值，补码中它的权为 −' +
-                half +
-                '。'
-          }}
-        </div></template
-      >
+        <div v-if="mode === 0" class="note">
+          <b>●　最高位</b
+          >　点击任意一位，按所在行的编码重新计算真值。移码采用偏置值
+          {{ half }}。<br />
+          <template v-if="x === 0"
+            >原码和反码各有正零与负零，补码统一为全 0，移码统一为最高位
+            1、其余位 0。</template
+          >
+          <template v-else-if="x === -half"
+            >原码和反码无法表示 {{ fmt(x) }}。</template
+          >
+          <template v-else
+            >原码与反码范围　−{{ half - 1 }} ～ {{ half - 1 }}　　
+            补码与移码范围　−{{ half }} ～ {{ half - 1 }}</template
+          >
+        </div>
+        <template v-else-if="mode === 1"
+          ><div class="note" aria-live="polite">
+            <b>第 {{ step + 1 }} 步　</b>{{ current[2] }}
+          </div>
+          <div class="controls">
+            <i>{{ step + 1 }} / {{ steps.length }}</i
+            ><button :disabled="step === 0" @click="move(step - 1)">
+              ← 上一步</button
+            ><button class="primary" :disabled="!last" @click="play">
+              {{
+                timer ? '暂停' : step === last ? '重新播放' : '自动播放'
+              }}</button
+            ><button :disabled="step === last" @click="move(step + 1)">
+              下一步 →
+            </button>
+          </div></template
+        >
+        <template v-else
+          ><div class="results">
+            <div v-for="(v, i) in readings" :key="i">
+              {{ i ? names[i - 1] : '无符号整数' }}<b>{{ fmt(v) }}</b>
+            </div>
+          </div>
+          <div class="note">
+            {{
+              raw < half
+                ? '最高位为 0，前四种读法相同。'
+                : '无符号读法中最高位的权为 +' +
+                  half +
+                  '。原码用它表示负号，反码用各位取反求绝对值，补码中它的权为 −' +
+                  half +
+                  '。'
+            }}
+            移码读作 {{ raw }} − {{ half }} = {{ fmt(raw - half) }}。
+          </div></template
+        >
+      </template>
     </template>
     <footer>
       <a href="#/">← 学科索引</a><button @click="reset">↺　恢复示例</button>
@@ -549,7 +561,7 @@ button:disabled {
 }
 .results {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   margin: 22px 0;
   gap: 10px;
 }
@@ -705,6 +717,23 @@ input {
     font-size: clamp(13px, 4vw, 16px);
   }
   .hex {
+    font-size: 14px;
+  }
+}
+.methods {
+  flex-wrap: wrap;
+}
+@media (max-width: 600px) {
+  .tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px 16px;
+  }
+  .tabs button {
+    justify-content: center;
+  }
+  .methods button {
+    padding: 5px 7px;
     font-size: 14px;
   }
 }
