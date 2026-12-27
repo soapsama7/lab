@@ -1,0 +1,7 @@
+# Lab.
+
+[实验室首页](https://soapsama7.github.io/lab/) · Vue 3 + TypeScript + Vite
+
+目前开放学科索引与实验预告。运行 `npm ci` 安装依赖，`npm run dev` 启动开发服务，`npm run build` 检查类型并构建。推送 main 后由 GitHub Actions 发布。
+
+学科与图标维护在 `src/data/subjects.ts`。色板在 `src/themes.ts`，与博客共用同源存储键 `journal.poster.theme`。
