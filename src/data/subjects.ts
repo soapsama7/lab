@@ -14,7 +14,10 @@ export const subjects = [
   },
   {
     id: 'architecture',
-    live: { name: '整数的机器级表示', url: '#/architecture/signed' },
+    live: [
+      { name: '整数的机器级表示', url: '#/architecture/signed' },
+      { name: '移位运算', url: '#/architecture/shift' },
+    ],
     name: '计算机组成原理',
     en: 'Computer Architecture',
     experiments: ['IEEE 754 浮点数', 'Cache 地址映射'],

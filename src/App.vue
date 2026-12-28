@@ -3,13 +3,22 @@ import { ref, onUnmounted, defineAsyncComponent } from 'vue'
 import SubjectMark from './components/SubjectMark.vue'
 import { subjects } from './data/subjects'
 import { themes, theme, selectTheme } from './themes'
-const SignedLab = defineAsyncComponent(
-  () => import('./experiments/signed/SignedLab.vue'),
-)
-const inLab = ref(false)
+const experiments = {
+  '#/architecture/signed': defineAsyncComponent(
+    () => import('./experiments/signed/SignedLab.vue'),
+  ),
+  '#/architecture/shift': defineAsyncComponent(
+    () => import('./experiments/shift/ShiftLab.vue'),
+  ),
+}
+const route = ref<keyof typeof experiments>()
 function navigate() {
-  inLab.value = location.hash === '#/architecture/signed'
-  document.title = inLab.value ? '整数的机器级表示 · Lab.' : '実験室 · Lab.'
+  const hash = location.hash
+  route.value = Object.hasOwn(experiments, hash)
+    ? (hash as keyof typeof experiments)
+    : undefined
+  const page = subjects.flatMap((s) => s.live ?? []).find((e) => e.url === hash)
+  document.title = page ? page.name + ' · Lab.' : '実験室 · Lab.'
   window.scrollTo(0, 0)
 }
 navigate()
@@ -38,7 +47,7 @@ function toggle(item: (typeof subjects)[number]) {
       ></button>
     </nav>
   </header>
-  <SignedLab v-if="inLab" />
+  <component v-if="route" :is="experiments[route]" />
   <main v-else>
     <figure>
       <svg viewBox="0 0 520 440" aria-hidden="true">
@@ -94,15 +103,19 @@ function toggle(item: (typeof subjects)[number]) {
           ><b aria-hidden="true">＋</b>
         </button>
         <aside :id="item.id" v-show="opened === item.id">
-          <a v-if="item.live" class="entry" :href="item.live.url"
-            >{{ item.live.name }}　→</a
+          <a
+            v-for="entry in item.live"
+            :key="entry.url"
+            class="entry"
+            :href="entry.url"
+            >{{ entry.name }}　→</a
           >
           实验预告　{{ item.experiments.join(' · ') }}
         </aside>
       </article>
     </section>
   </main>
-  <footer v-if="!inLab">
+  <footer v-if="!route">
     <i>§ 01　 计算机科学</i
     ><a href="https://soapsama7.github.io/" target="_blank" rel="noopener"
       >回到博客　↗</a
