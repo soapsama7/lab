@@ -291,12 +291,42 @@ a:hover {
     display: none;
   }
 }
+
+details {
+  border-top: 1px solid color-mix(in srgb, var(--line) 24%, transparent);
+}
+summary {
+  cursor: pointer;
+  padding: 10px 0;
+  color: var(--ink);
+}
+summary em {
+  float: right;
+  font-size: 13px;
+  color: var(--line);
+}
 .entry {
-  display: block;
-  width: fit-content;
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  padding: 5px 0 5px 14px;
   color: var(--hot);
-  font-size: 1.1em;
-  margin-bottom: 8px;
-  text-decoration: underline;
-  text-underline-offset: 5px;
+}
+.entry i,
+.planned {
+  font-size: 14px;
+}
+.planned {
+  padding: 7px 0 14px 14px;
+}
+@media (max-width: 540px) {
+  aside:has(details) {
+    padding-left: 0;
+  }
+  summary {
+    font-size: 14px;
+  }
+  .entry {
+    font-size: 15px;
+  }
 }

@@ -139,7 +139,7 @@ function flip(k: number, j: number) {
     :style="{ '--cols': Math.min(16, width) }"
   >
     <div class="hero">
-      <div class="kicker"><i>Experiment　01</i>　／　计算机组成原理</div>
+      <div class="kicker"><i>Experiment　01</i>　／　第二章　数据的表示和运算</div>
       <h1>整数的机器级表示</h1>
       <small>Signed Integers　・　符号付き整数</small>
       <svg viewBox="0 0 300 160" aria-hidden="true">

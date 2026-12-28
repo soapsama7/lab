@@ -147,7 +147,7 @@ function reset() {
 <template>
   <div role="main" class="lab">
     <div class="hero">
-      <div class="kicker"><i>Experiment　02</i>　／　计算机组成原理</div>
+      <div class="kicker"><i>Experiment　02</i>　／　第二章　数据的表示和运算</div>
       <h1>移位运算</h1>
       <small>Bit Shifts　・　シフト演算</small>
       <svg viewBox="0 0 300 160" aria-hidden="true">

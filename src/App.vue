@@ -1,31 +1,37 @@
 <script setup lang="ts">
-import { ref, onUnmounted, defineAsyncComponent } from 'vue'
+import { computed, ref, onUnmounted, defineAsyncComponent } from 'vue'
 import SubjectMark from './components/SubjectMark.vue'
 import { subjects } from './data/subjects'
 import { themes, theme, selectTheme } from './themes'
-const experiments = {
-  '#/architecture/signed': defineAsyncComponent(
-    () => import('./experiments/signed/SignedLab.vue'),
+const pages = subjects.flatMap((subject) =>
+  (subject.chapters ?? []).flatMap((chapter) =>
+    chapter.entries.map((entry) => ({
+      ...entry,
+      subject,
+      chapter,
+      view: defineAsyncComponent(entry.load),
+    })),
   ),
-  '#/architecture/shift': defineAsyncComponent(
-    () => import('./experiments/shift/ShiftLab.vue'),
-  ),
-}
-const route = ref<keyof typeof experiments>()
+)
+const active = ref(subjects[0])
+const opened = ref<string>()
+const route = ref('')
+const current = computed(() => pages.find((page) => page.url === route.value))
+const chapterNumber = ref<number>()
 function navigate() {
-  const hash = location.hash
-  route.value = Object.hasOwn(experiments, hash)
-    ? (hash as keyof typeof experiments)
-    : undefined
-  const page = subjects.flatMap((s) => s.live ?? []).find((e) => e.url === hash)
+  route.value = location.hash
+  const page = current.value
+  if (page) {
+    active.value = page.subject
+    opened.value = page.subject.id
+    chapterNumber.value = page.chapter.number
+  }
   document.title = page ? page.name + ' · Lab.' : '実験室 · Lab.'
   window.scrollTo(0, 0)
 }
 navigate()
 window.addEventListener('hashchange', navigate)
 onUnmounted(() => window.removeEventListener('hashchange', navigate))
-const active = ref(subjects[0])
-const opened = ref<string>()
 function toggle(item: (typeof subjects)[number]) {
   active.value = item
   opened.value = opened.value === item.id ? undefined : item.id
@@ -47,7 +53,7 @@ function toggle(item: (typeof subjects)[number]) {
       ></button>
     </nav>
   </header>
-  <component v-if="route" :is="experiments[route]" />
+  <component v-if="current" :is="current.view" />
   <main v-else>
     <figure>
       <svg viewBox="0 0 520 440" aria-hidden="true">
@@ -103,19 +109,41 @@ function toggle(item: (typeof subjects)[number]) {
           ><b aria-hidden="true">＋</b>
         </button>
         <aside :id="item.id" v-show="opened === item.id">
-          <a
-            v-for="entry in item.live"
-            :key="entry.url"
-            class="entry"
-            :href="entry.url"
-            >{{ entry.name }}　→</a
+          <details
+            v-for="chapter in item.chapters"
+            :key="chapter.number"
+            :open="
+              chapter.number === (chapterNumber ?? item.chapters?.[0]?.number)
+            "
           >
-          实验预告　{{ item.experiments.join(' · ') }}
+            <summary>
+              第 {{ chapter.number }} 章　{{ chapter.title
+              }}<em>{{
+                chapter.entries.length
+                  ? chapter.entries.length + ' 项实验'
+                  : '预告'
+              }}</em>
+            </summary>
+            <a
+              v-for="(entry, index) in chapter.entries"
+              :key="entry.url"
+              class="entry"
+              :href="entry.url"
+              ><i>{{ String(index + 1).padStart(2, '0') }}</i
+              >{{ entry.name }}　→</a
+            >
+            <div class="planned" v-if="chapter.planned.length">
+              预告　{{ chapter.planned.join(' · ') }}
+            </div>
+          </details>
+          <template v-if="item.experiments"
+            >实验预告　{{ item.experiments.join(' · ') }}</template
+          >
         </aside>
       </article>
     </section>
   </main>
-  <footer v-if="!route">
+  <footer v-if="!current">
     <i>§ 01　 计算机科学</i
     ><a href="https://soapsama7.github.io/" target="_blank" rel="noopener"
       >回到博客　↗</a

@@ -14,13 +14,33 @@ export const subjects = [
   },
   {
     id: 'architecture',
-    live: [
-      { name: '整数的机器级表示', url: '#/architecture/signed' },
-      { name: '移位运算', url: '#/architecture/shift' },
+    chapters: [
+      {
+        number: 2,
+        title: '数据的表示和运算',
+        entries: [
+          {
+            name: '整数的机器级表示',
+            url: '#/architecture/signed',
+            load: () => import('../experiments/signed/SignedLab.vue'),
+          },
+          {
+            name: '移位运算',
+            url: '#/architecture/shift',
+            load: () => import('../experiments/shift/ShiftLab.vue'),
+          },
+        ],
+        planned: ['IEEE 754 浮点数'],
+      },
+      {
+        number: 3,
+        title: '存储系统',
+        entries: [],
+        planned: ['Cache 地址映射'],
+      },
     ],
     name: '计算机组成原理',
     en: 'Computer Architecture',
-    experiments: ['IEEE 754 浮点数', 'Cache 地址映射'],
     path: 'M12 12H36V36H12ZM18 6V12M30 6V12M18 36V42M30 36V42M6 18H12M6 30H12M36 18H42M36 30H42M19 19H29V29H19Z',
     nodes: [[24, 24]],
   },
