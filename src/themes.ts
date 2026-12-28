@@ -16,32 +16,6 @@ if (typeof window.CSS?.registerProperty === 'function')
   })
 export const themes = [
   [
-    'night',
-    '深夜',
-    '#556e9e',
-    '#233858',
-    '#fff2cc',
-    '#86cec4',
-    '#ff9997',
-    '#cf636a',
-    '#edcb7d',
-    '#c45c66',
-    '#bdca6b',
-  ],
-  [
-    'sunset',
-    '黄昏',
-    '#f99556',
-    '#512d46',
-    '#fff0ce',
-    '#ffc183',
-    '#ffaaa0',
-    '#fa835c',
-    '#ffbc70',
-    '#bd514d',
-    '#ea8d56',
-  ],
-  [
     'sky',
     '晴空',
     '#75c8f1',
