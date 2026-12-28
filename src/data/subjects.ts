@@ -29,6 +29,11 @@ export const subjects = [
             url: '#/architecture/shift',
             load: () => import('../experiments/shift/ShiftLab.vue'),
           },
+          {
+            name: '补码加减与溢出判断',
+            url: '#/architecture/adder',
+            load: () => import('../experiments/adder/AdderLab.vue'),
+          },
         ],
         planned: ['IEEE 754 浮点数'],
       },
